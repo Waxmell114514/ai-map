@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Globe, Phone, MapPin as MapPinIcon, Navigation, Star, ExternalLink, Sparkles, Route } from 'lucide-react';
-import { selectSelectedPin, useMapStore } from '@/store/useMapStore';
+import { useMapStore } from '@/store/useMapStore';
 import { getOpeningInfo } from '@/lib/geo/opening-hours';
 import {
   buildAppleMapsNavUrl,
@@ -49,15 +49,45 @@ function timeLabel(d: Date): string {
 
 /** Tapped-pin detail sheet with parsed open-now hours and external navigation / review handoff. */
 export function PlaceDetailCard() {
-  const selection = useMapStore(selectSelectedPin);
+  // Select primitives / stable references only (Zustand v5 selectors must not build new objects).
+  const selectedPin = useMapStore((s) => s.selectedPin);
+  const layers = useMapStore((s) => s.layers);
+  const selection = useMemo(() => {
+    if (!selectedPin) return null;
+    const layer = layers.find((l) => l.id === selectedPin.layerId);
+    const pin = layer?.pins.find((p) => p.placeId === selectedPin.placeId);
+    return layer && pin ? { layer, pin } : null;
+  }, [selectedPin, layers]);
   const selectPin = useMapStore((s) => s.selectPin);
   const userLocation = useMapStore((s) => s.userLocation);
-  const sheetHeightPx = useMapStore((s) => s.sheetHeightPx);
+  const setDetailHeightPx = useMapStore((s) => s.setDetailHeightPx);
+  const requestFocus = useMapStore((s) => s.requestFocus);
+  const cardRef = useRef<HTMLDivElement>(null);
   const pin = selection?.pin;
   const layer = selection?.layer;
   const { data: wiki, loading: wikiLoading } = useWikipedia(pin?.wikipediaTag, pin?.wikidataId);
 
   const hours = useMemo(() => getOpeningInfo(pin?.openingHoursRaw, new Date()), [pin?.openingHoursRaw]);
+
+  // Measure the card, then frame the selected pin in the map area left above it.
+  const focusKey = selection ? `${selection.layer.id}:${selection.pin.placeId}` : null;
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !focusKey) {
+      setDetailHeightPx(0);
+      return;
+    }
+    setDetailHeightPx(Math.round(el.getBoundingClientRect().height));
+    const [layerId, placeId] = [focusKey.slice(0, focusKey.indexOf(':')), focusKey.slice(focusKey.indexOf(':') + 1)];
+    requestFocus({ type: 'pin', placeId, layerId });
+    const ro = new ResizeObserver(() => setDetailHeightPx(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      setDetailHeightPx(0);
+    };
+  }, [focusKey, requestFocus, setDetailHeightPx]);
+
   if (!pin || !layer) return null;
 
   const mode = layer.route?.travelMode ?? 'pedestrian';
@@ -68,8 +98,8 @@ export function PlaceDetailCard() {
 
   return (
     <div
-      className="absolute inset-x-2 z-50 max-h-[62dvh] overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-black/5"
-      style={{ bottom: Math.max(8, sheetHeightPx + 8) }}
+      ref={cardRef}
+      className="safe-bottom absolute inset-x-0 bottom-0 z-50 max-h-[58dvh] overflow-y-auto rounded-t-2xl bg-white shadow-[0_-8px_30px_rgba(15,23,42,0.18)] ring-1 ring-black/5"
       role="dialog"
       aria-label={`${pin.name} 详情`}
       data-testid="place-detail"
@@ -156,7 +186,14 @@ export function PlaceDetailCard() {
           <div className="flex gap-3 rounded-xl bg-slate-50 p-3">
             {wiki?.thumbnail && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={wiki.thumbnail} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" loading="lazy" />
+              <img
+                src={wiki.thumbnail}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={(e) => (e.currentTarget.style.display = 'none')}
+              />
             )}
             <div className="min-w-0 text-xs leading-5 text-slate-600">
               {wikiLoading && !wiki ? (

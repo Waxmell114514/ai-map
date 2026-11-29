@@ -51,9 +51,10 @@ export function pickNames(tags: OsmTags, locale?: string): { name: string | null
     lang === 'zh'
       ? [tags['name:zh-Hans'], tags['name:zh'], tags['name:zh-Hant']]
       : [tags[`name:${lang}`]];
-  const localized = candidates.find(Boolean) || tags['name:en'] || native || tags.brand || null;
-  const name = localized || native || null;
-  return { name, localName: native && native !== name ? native : undefined };
+  const first = (v: string | undefined) => v?.split(';')[0]?.trim() || undefined;
+  const nativeName = first(native);
+  const name = first(candidates.find(Boolean)) || first(tags['name:en']) || nativeName || first(tags.brand) || null;
+  return { name, localName: nativeName && nativeName !== name ? nativeName : undefined };
 }
 
 export function formatAddress(tags: OsmTags): string | undefined {

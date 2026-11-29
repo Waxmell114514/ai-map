@@ -43,6 +43,8 @@ interface MapState {
 
   sheetDetent: SheetDetent;
   sheetHeightPx: number;
+  /** Height of the place detail card overlay (0 when closed) */
+  detailHeightPx: number;
   selectedPin: SelectedPin | null;
   focusRequest: FocusRequest | null;
 
@@ -67,6 +69,7 @@ interface MapActions {
 
   setSheetDetent(detent: SheetDetent): void;
   setSheetHeightPx(px: number): void;
+  setDetailHeightPx(px: number): void;
   selectPin(sel: SelectedPin | null): void;
   requestFocus(target: FocusRequestTarget): void;
 
@@ -91,6 +94,7 @@ export const useMapStore = create<MapStore>()((set, get) => ({
 
   sheetDetent: 'collapsed',
   sheetHeightPx: 0,
+  detailHeightPx: 0,
   selectedPin: null,
   focusRequest: null,
 
@@ -128,18 +132,10 @@ export const useMapStore = create<MapStore>()((set, get) => ({
 
   setSheetDetent: (sheetDetent) => set({ sheetDetent }),
   setSheetHeightPx: (sheetHeightPx) => set({ sheetHeightPx }),
+  setDetailHeightPx: (detailHeightPx) => set({ detailHeightPx }),
   selectPin: (selectedPin) => set({ selectedPin }),
   requestFocus: (target) => set({ focusRequest: { target, nonce: ++focusNonce } }),
 
   setMapStyleId: (mapStyleId) => set({ mapStyleId }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
 }));
-
-/** Look up the full pin for the current selection. */
-export function selectSelectedPin(state: MapStore): { layer: MapLayer; pin: MapPin } | null {
-  const sel = state.selectedPin;
-  if (!sel) return null;
-  const layer = state.layers.find((l) => l.id === sel.layerId);
-  const pin = layer?.pins.find((p) => p.placeId === sel.placeId);
-  return layer && pin ? { layer, pin } : null;
-}

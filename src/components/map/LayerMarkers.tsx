@@ -7,7 +7,6 @@ import { useMapStore } from '@/store/useMapStore';
 export function LayerMarkers({ layers }: { layers: MapLayer[] }) {
   const selected = useMapStore((s) => s.selectedPin);
   const selectPin = useMapStore((s) => s.selectPin);
-  const requestFocus = useMapStore((s) => s.requestFocus);
 
   return (
     <>
@@ -26,7 +25,6 @@ export function LayerMarkers({ layers }: { layers: MapLayer[] }) {
                 onClick={(e) => {
                   e.originalEvent.stopPropagation();
                   selectPin({ layerId: layer.id, placeId: pin.placeId });
-                  requestFocus({ type: 'pin', placeId: pin.placeId, layerId: layer.id });
                 }}
               >
                 <button

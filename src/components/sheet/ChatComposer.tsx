@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
 
 export interface QuickChip {
@@ -40,6 +40,11 @@ export function ChatComposer({
   onFocus?: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Shrink back to one line after the draft is sent / cleared.
+  useEffect(() => {
+    if (!value && ref.current) ref.current.style.height = '';
+  }, [value]);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();

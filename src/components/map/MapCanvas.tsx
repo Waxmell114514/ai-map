@@ -11,8 +11,9 @@ import { UserLocationDot } from './UserLocationDot';
 import { LayerMarkers } from './LayerMarkers';
 import { RouteLayer } from './RouteLayer';
 
-const TOP_PADDING = 110;
+const TOP_PADDING = 140;
 const SIDE_PADDING = 36;
+const RIGHT_PADDING = 68; // keep pins clear of the floating map buttons
 
 function collectPoints(target: FocusRequestTarget): Array<{ lat: number; lng: number }> {
   const state = useMapStore.getState();
@@ -68,10 +69,11 @@ export default function MapCanvas() {
   }, [setViewport]);
 
   const padding = useCallback(() => {
-    const sheet = useMapStore.getState().sheetHeightPx;
+    const st = useMapStore.getState();
+    const sheet = Math.max(st.sheetHeightPx, st.detailHeightPx);
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
     const bottom = Math.min(sheet + 24, Math.max(0, h - TOP_PADDING - 80));
-    return { top: TOP_PADDING, bottom, left: SIDE_PADDING, right: SIDE_PADDING };
+    return { top: TOP_PADDING, bottom, left: SIDE_PADDING, right: RIGHT_PADDING };
   }, []);
 
   const runFocus = useCallback(
