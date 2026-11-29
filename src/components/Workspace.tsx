@@ -9,6 +9,7 @@ import { TopHud } from '@/components/hud/TopHud';
 import { MapControls } from '@/components/map/MapControls';
 import { BottomSheet } from '@/components/sheet/BottomSheet';
 import { ChatComposer, QuickChips, type QuickChip } from '@/components/sheet/ChatComposer';
+import { PlaceDetailCard } from '@/components/sheet/PlaceDetailCard';
 
 const MapCanvas = dynamic(() => import('@/components/map/MapCanvas'), {
   ssr: false,
@@ -32,6 +33,7 @@ export default function Workspace() {
       <MapCanvas />
       <TopHud />
       <MapControls />
+      <PlaceDetailCard />
       <BottomSheet
         header={<QuickChips chips={CHIPS} onPick={(c) => setDraft(c.prompt)} />}
         footer={<ChatComposer value={draft} onChange={setDraft} onSubmit={() => setDraft('')} />}
