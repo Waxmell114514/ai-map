@@ -124,7 +124,7 @@ export function BottomSheet({
         <span className="h-1.5 w-11 rounded-full bg-slate-300" />
       </div>
       {header ? <div className="shrink-0">{header}</div> : null}
-      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+      <div className={`min-h-0 flex-1 overflow-hidden ${detent === 'collapsed' && dragHeight === null ? 'invisible' : ''}`}>{children}</div>
       {footer ? <div className="safe-bottom shrink-0">{footer}</div> : null}
     </section>
   );
