@@ -1,0 +1,51 @@
+# Optional self-hosted open geospatial stack for AI-Map (Overpass + Photon + Valhalla).
+# Small regions (a city / country extract) run comfortably on a single VM.
+#
+#   docker compose -f docker-compose.selfhost.yml up -d
+#
+# Then set in .env.local:
+#   OVERPASS_URL=http://localhost:12345/api/interpreter
+#   PHOTON_URL=http://localhost:2322/api
+#   VALHALLA_URL=http://localhost:8002
+services:
+  overpass:
+    image: wiktorn/overpass-api:latest
+    environment:
+      OVERPASS_META: "no"
+      OVERPASS_MODE: init
+      OVERPASS_PLANET_URL: https://download.geofabrik.de/asia/japan/kanto-latest.osm.bz2
+      OVERPASS_DIFF_URL: https://download.geofabrik.de/asia/japan/kanto-updates/
+      OVERPASS_RULES_LOAD: "10"
+    volumes:
+      - overpass-db:/db
+    ports:
+      - "12345:80"
+    restart: unless-stopped
+
+  photon:
+    image: rtuszik/photon-docker:latest
+    environment:
+      REGION: jp
+    volumes:
+      - photon-data:/photon/data
+    ports:
+      - "2322:2322"
+    restart: unless-stopped
+
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    environment:
+      tile_urls: https://download.geofabrik.de/asia/japan/kanto-latest.osm.pbf
+      serve_tiles: "True"
+      build_admins: "True"
+      build_time_zones: "True"
+    volumes:
+      - valhalla-tiles:/custom_files
+    ports:
+      - "8002:8002"
+    restart: unless-stopped
+
+volumes:
+  overpass-db:
+  photon-data:
+  valhalla-tiles:
